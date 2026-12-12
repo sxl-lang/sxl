@@ -24,3 +24,39 @@ jobs:
       - run: node --test test/*.test.mjs
       - run: node benchmarks/size.mjs
       - run: node benchmarks/compare.mjs
+      - name: Operational pilot offline comparison
+        run: node benchmarks/operational/run.mjs > operational-results.json
+      - name: Retain operational benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operational-results-node-${{ matrix.node }}
+          path: operational-results.json
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Export development prompts (no inference)
+        run: node benchmarks/operational/prompts.mjs > operational-prompts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operational-prompts-node-${{ matrix.node }}
+          path: operational-prompts.json
+          retention-days: 90
+  inventory:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/build-research-sdk
+      - run: node benchmarks/operational/inventory.mjs > inventory-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operational-inventory-${{ matrix.os }}
+          path: inventory-results.json
+          retention-days: 90
