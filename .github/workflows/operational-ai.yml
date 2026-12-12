@@ -7,6 +7,14 @@ on:
         required: true
         default: nvidia/nemotron-3-ultra-550b-a55b:free
         type: string
+      max_tokens:
+        description: Completion budget (includes reasoning)
+        type: choice
+        required: true
+        default: '8192'
+        options:
+          - '2048'
+          - '8192'
 permissions:
   contents: read
 concurrency:
@@ -15,7 +23,7 @@ concurrency:
 jobs:
   evaluate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +37,7 @@ jobs:
       - name: Execute free inference
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPERATIONAL_MAX_TOKENS: ${{ inputs.max_tokens }}
           OPENROUTER_MODEL: ${{ inputs.model }}
         run: node benchmarks/operational/openrouter.mjs suite.json responses.json
       - name: Score completed or partial run
