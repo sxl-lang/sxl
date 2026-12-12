@@ -4,6 +4,8 @@ const [suitePath,outPath]=process.argv.slice(2);
 const suite=JSON.parse(readFileSync(suitePath,"utf8"));
 const model=process.env.OPENROUTER_MODEL;
 const key=process.env.OPENROUTER_API_KEY;
+const maxTokens=Number(process.env.OPERATIONAL_MAX_TOKENS??2048);
+if(![2048,8192].includes(maxTokens))throw Error("Unsupported completion budget");
 if(!key||!model||!/^[-a-z0-9.]+\/[-a-z0-9.]+:free$/.test(model))throw Error("Free model ID and API key required");
 if(createHash("sha256").update(JSON.stringify(suite.rows)).digest("hex")!==suite.suiteHash)throw Error("Suite hash mismatch");
 const base="https://openrouter.ai/api/v1";
@@ -18,7 +20,7 @@ const entry=catalog.data.find(x=>x.id===model);
 if(!entry||!zero(entry.pricing))throw Error("Model unavailable or nonzero pricing");
 const endpoints=await get("/models/"+model.split("/").map(encodeURIComponent).join("/")+"/endpoints");
 if(!endpoints.data?.endpoints?.length||!endpoints.data.endpoints.every(e=>zero(e.pricing)))throw Error("Endpoint pricing not verified as zero");
-const run={suiteHash:suite.suiteHash,model,repeats:1,settings:{temperature:0,max_tokens:2048,orderSeed:46,provider:{allow_fallbacks:false,max_price:{prompt:0,completion:0,request:0}}},responses:[]};
+const run={suiteHash:suite.suiteHash,model,repeats:1,settings:{temperature:0,max_tokens:maxTokens,orderSeed:46,provider:{allow_fallbacks:false,max_price:{prompt:0,completion:0,request:0}}},responses:[]};
 const save=()=>writeFileSync(outPath,JSON.stringify(run,null,2)+"\n");
 save();
 let state=46;
@@ -28,7 +30,7 @@ for(const t of trials){
  const id=t.seed+"/"+t.serverId+"/"+t.format;
  const start=Date.now();
  try{
-  const r=await fetch(base+"/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"user",content:t.prompt}],temperature:0,max_tokens:2048,provider:run.settings.provider}),signal:AbortSignal.timeout(180000)});
+  const r=await fetch(base+"/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"user",content:t.prompt}],temperature:0,max_tokens:maxTokens,provider:run.settings.provider}),signal:AbortSignal.timeout(180000)});
   if(!r.ok)throw Error("Inference HTTP "+r.status);
   const d=await r.json();
   if(d.error||!d.choices?.[0])throw Error("Provider returned no completion");
