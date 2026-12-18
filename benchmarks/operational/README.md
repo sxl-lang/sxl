@@ -38,3 +38,9 @@ Development snapshot (seed 42, same SDK and Node as above). Totals are over six 
 | 15,700 | 2,463,702 | 299,950 | 182,588 | 194,626 | 337,416 |
 
 Filtering by region and window cut JSON payload tokens by about 88%, rather than over 99% for one-server lookups. On the same filtered data, SXL used about 39% fewer reference tokens than JSON and 6–7% fewer than column JSON; TOON used more tokens than ordinary JSON on this fixture. SXL gzip savings versus filtered JSON were about 8%. These remain payload-only measurements on the development fixture; no model accuracy, cost, latency, or general production advantage is established.
+
+### Held-out, JSON-first model pilot
+
+The preregistered run on the `issue-46/heldout-json-first` branch holds the model, question, retrieved records and required JSON answer constant. It uses two previously reserved seeds (314159 and 271828) and four fixed server indexes per seed. Confirm the exact answer on at least 7 of 8 completed plain JSON inputs before attempting the 16 randomized matched column JSON and SXL inputs. The stage gate fails closed on incomplete transport or unverified zero billing. The output reports exact correctness, actual input and completion tokens, total tokens per correct answer and median request latency. Compare the matched formats only with adequate coverage and check the actual served model/provider; mixed routing or cache effects limit attribution. A useful lead requires no fewer correct answers and a material reduction in actual tokens per correct answer against column JSON; this small pilot cannot establish accuracy equivalence, production economics or broad adoption.
+
+Run `node benchmarks/operational/heldout.mjs prepare /tmp/heldout` offline to reproduce the two frozen suites. Only the existing zero-price OpenRouter runner receives prompts (never answer keys) when the guarded one-off workflow is explicitly launched by opening the same-repository trial PR.
