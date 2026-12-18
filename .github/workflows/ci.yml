@@ -27,12 +27,16 @@ jobs:
       - run: node benchmarks/compare.mjs
       - name: Operational pilot offline comparison
         run: node benchmarks/operational/run.mjs > operational-results.json
+      - name: Operational retrieval baseline
+        run: node benchmarks/operational/retrieval-baseline.mjs > operational-retrieval.json
       - name: Retain operational benchmark evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: operational-results-node-${{ matrix.node }}
-          path: operational-results.json
+          path: |
+            operational-results.json
+            operational-retrieval.json
           if-no-files-found: warn
           retention-days: 90
       - name: Export development prompts (no inference)

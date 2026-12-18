@@ -55,3 +55,22 @@ test("operational scorer distinguishes exact, wrong, missing and transport failu
  assert.equal(scoreRun(suite,{...base,responses:[{...response,status:"transport-error"}]}).summary[0].tokensPerCorrect,null);
  assert.throws(()=>scoreRun(suite,{...base,responses:[response,response]}));
 });
+
+test("retrieval retains distractor incident states and relationship edges without leaking unrelated rows",()=>{
+ const d={
+  servers:[{id:"s"},{id:"other"},{id:"empty"}],
+  applications:[{id:"a",serverId:"s"},{id:"b",serverId:"other"}],
+  services:[{id:"v"},{id:"unrelated"}],
+  dependencies:[{applicationId:"a",serviceId:"v"},{applicationId:"a",serviceId:"v"},{applicationId:"b",serviceId:"unrelated"}],
+  incidents:[{id:"closed",serverId:"s",status:"closed"},{id:"pending",serverId:"s",status:"pending"},{id:"other",serverId:"other",status:"open"}],
+ };
+ const subset=retrieveInvestigation(d,"s");
+ assert.deepEqual(subset,{
+  servers:[d.servers[0]],applications:[d.applications[0]],services:[d.services[0]],
+  dependencies:d.dependencies.slice(0,2),incidents:d.incidents.slice(0,2),
+ });
+ assert.deepEqual(investigate(subset,"s"),{services:["v"],incidents:["pending"]});
+ assert.deepEqual(retrieveInvestigation(d,"empty"),{
+  servers:[d.servers[2]],applications:[],services:[],dependencies:[],incidents:[],
+ });
+});
