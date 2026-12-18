@@ -1,0 +1,38 @@
+name: SXL held-out JSON-first pilot
+on:
+  pull_request:
+    types: [opened]
+permissions:
+  contents: read
+concurrency:
+  group: sxl-heldout-json-first-once
+  cancel-in-progress: false
+jobs:
+  heldout:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'issue-46/heldout-json-first'
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/build-research-sdk
+      - name: Execute gated free pilot
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+          OPERATIONAL_MAX_TOKENS: '8192'
+        run: node benchmarks/operational/heldout.mjs run
+      - name: Retain pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heldout-pilot-evidence
+          path: heldout/*.json
+          if-no-files-found: warn
+          retention-days: 90
